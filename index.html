@@ -128,7 +128,11 @@ document.getElementById("download").addEventListener("click",()=>{
   ws["!cols"]=[{wch:38},{wch:18}];
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,"Absensi");
-  XLSX.writeFile(wb,"Absensi_SINEMATAG.xlsx");
+  const tanggalFile = new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit", month: "short", year: "numeric",
+    timeZone: "Asia/Jakarta"
+  }).format(new Date()).replace(/\s+/g, "-").replace(/\./g, "");
+  XLSX.writeFile(wb,`Absensi_SINEMATAG_${tanggalFile}.xlsx`);
 });
 render();
 </script>
