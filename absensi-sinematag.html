@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi Anggota — SINEMATAG</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#758099;--line:#e6eaf2;--accent:#5268df;--accent-soft:#eef0ff;--green:#16845b;--green-soft:#e9f7f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:850px;margin:0 auto;padding:38px 20px 60px}
+.hero{background:#172033;color:white;border-radius:22px;padding:30px 32px;margin-bottom:22px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:210px;height:210px;border:1px solid #ffffff20;border-radius:50%;right:-50px;top:-100px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}
+.kicker{font-size:11px;letter-spacing:2px;font-weight:750;color:#b9c3ff;margin-bottom:12px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0 0 10px;letter-spacing:-1px}
+.hero p{margin:0;color:#c8cede;font-size:14px;max-width:520px;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px 18px}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}.stat strong{font-size:25px;letter-spacing:-.6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+.toolbar h2{font-size:17px;margin:0}.tools{display:flex;gap:8px;flex-wrap:wrap}
+input[type=search]{border:1px solid var(--line);background:#fbfcff;border-radius:10px;padding:10px 12px;font:inherit;font-size:13px;min-width:210px;outline:none}
+input[type=search]:focus{border-color:var(--accent);box-shadow:0 0 0 3px #5268df18}
+button{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.secondary{background:#f0f2f7;color:#4d5870}.primary{background:var(--accent);color:#fff}.primary:hover{background:#4055ca}
+.list{display:flex;flex-direction:column;gap:8px}
+.member{display:flex;align-items:center;gap:13px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:.15s;background:#fff}
+.member:hover{border-color:#cbd2f4;background:#fcfcff}
+.member.done{border-color:#c9ead9;background:#fbfffd}
+.member input{width:18px;height:18px;accent-color:var(--green);cursor:pointer;flex:0 0 auto}
+.member-info{min-width:0;flex:1}.name{font-size:13px;font-weight:700;line-height:1.4}.meta{font-size:11px;color:var(--muted);margin-top:3px}
+.status{font-size:10px;font-weight:750;letter-spacing:.2px;border-radius:30px;padding:6px 9px;background:#f0f2f6;color:#7a8498;white-space:nowrap}
+.done .status{background:var(--green-soft);color:var(--green)}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
+.note{font-size:11px;color:var(--muted);line-height:1.5}
+.empty{text-align:center;padding:30px;color:var(--muted);font-size:13px}
+@media(max-width:560px){.wrap{padding:20px 13px 40px}.hero{padding:25px 22px}.stats{gap:8px}.stat{padding:13px 12px}.stat strong{font-size:21px}.stat small{font-size:10px}.panel{padding:14px}.toolbar{align-items:stretch}.tools{width:100%}input[type=search]{flex:1;min-width:0}.member{padding:11px 10px}.name{font-size:12px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="kicker">SISTEM KEHADIRAN ANGGOTA</div>
+    <h1>ABSENSI SINEMATAG</h1>
+    <p>Centang nama anggota yang hadir pada kegiatan. Status kehadiran dapat diunduh menjadi file Excel.</p>
+  </header>
+
+  <section class="stats" aria-live="polite">
+    <div class="stat"><small>Total Anggota</small><strong id="total">20</strong></div>
+    <div class="stat"><small>Hadir</small><strong id="present">0</strong></div>
+    <div class="stat"><small>Belum Hadir</small><strong id="absent">20</strong></div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <h2>Daftar Anggota</h2>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Cari nama anggota..." aria-label="Cari nama anggota">
+        <button class="secondary" id="reset" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="list" id="memberList"></div>
+    <div class="footer">
+      <div class="note">Centang kotak di samping nama untuk mengubah status menjadi Hadir.<br>Nama yang tidak dicentang akan tercatat sebagai Belum Hadir.</div>
+      <button class="primary" id="download" type="button">↓ Unduh Excel (.xlsx)</button>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const members = [
+  {name:"Kennard Kalani Prayata Sudrajat", meta:"XI-IPS 1 · Sutradara"},
+  {name:"Karaniya Metta Anicca", meta:"X-4 · Sutradara, Actress"},
+  {name:"Daniel Arya Setya Frederik", meta:"XI-IPA 2 · Humas dan Publikasi"},
+  {name:"Friska Amelia Putri", meta:"X-3 · Makeup Artist"},
+  {name:"Rasya Habibie", meta:"XI-IPA 3 · Artistik dan Properti"},
+  {name:"Miyake Javelinka Kineta", meta:"XI-IPS 1 · Aktris"},
+  {name:"Bernard Christope A.", meta:"XI-IPA 1 · Aktor"},
+  {name:"Leonidas Arya Putra K.", meta:"XI-IPS 1 · Sutradara dan Cameramen"},
+  {name:"Rhesa Davin Samartya", meta:"XI-IPS 4 · Cameraman dan Dokumentasi"},
+  {name:"Bayu Indra Gunawan", meta:"XI-IPA 2 · Dokumentasi"},
+  {name:"Revanya Annara Destria Maulana", meta:"X-5 · Actress"},
+  {name:"Assyifa Naila Hasna", meta:"X-3 · Aktor"},
+  {name:"Alya Lathifa Kasim", meta:"X-3 · Aktor dan Properti"},
+  {name:"Anggoro Laksana Pati Sura", meta:"X-4 · Cameramen, Actor"},
+  {name:"Nala Kamila Laily", meta:"XI-IPA 3 · Actor"},
+  {name:"Fuad Alan Fatoni", meta:"XI-IPA 2 · Actor"},
+  {name:"Faisal Ahmad Wijaya", meta:"X-1 · Camera"},
+  {name:"Muhammad ZiggyZaki Izzanindra", meta:"X-3 · Cameramen dan Editor"},
+  {name:"Devdan Benedict Tendean", meta:"X-1 · Cameraman dan Actor"},
+  {name:"Ruby Putri Rizaldi", meta:"X-1 · Actor"}
+];
+const attended = new Set();
+const list = document.getElementById("memberList");
+function render(){
+  const q=document.getElementById("search").value.trim().toLocaleLowerCase("id");
+  const filtered=members.map((m,i)=>({...m,i})).filter(m=>m.name.toLocaleLowerCase("id").includes(q));
+  list.innerHTML="";
+  if(!filtered.length){list.innerHTML='<div class="empty">Nama tidak ditemukan.</div>';return;}
+  filtered.forEach(m=>{
+    const isDone=attended.has(m.i);
+    const row=document.createElement("label");
+    row.className="member"+(isDone?" done":"");
+    const check=document.createElement("input");
+    check.type="checkbox";check.checked=isDone;check.setAttribute("aria-label","Tandai hadir: "+m.name);
+    check.addEventListener("change",()=>{if(check.checked)attended.add(m.i);else attended.delete(m.i);render();});
+    const info=document.createElement("div");info.className="member-info";
+    const name=document.createElement("div");name.className="name";name.textContent=(m.i+1)+". "+m.name;
+    const meta=document.createElement("div");meta.className="meta";meta.textContent=m.meta;
+    info.append(name,meta);
+    const badge=document.createElement("span");badge.className="status";badge.textContent=isDone?"HADIR":"BELUM HADIR";
+    row.append(check,info,badge);list.append(row);
+  });
+}
+function updateStats(){
+  document.getElementById("total").textContent=members.length;
+  document.getElementById("present").textContent=attended.size;
+  document.getElementById("absent").textContent=members.length-attended.size;
+}
+const originalRender=render;
+render=function(){originalRender();updateStats();};
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("reset").addEventListener("click",()=>{attended.clear();render();});
+document.getElementById("download").addEventListener("click",()=>{
+  if(typeof XLSX==="undefined"){alert("Library Excel belum termuat. Periksa koneksi internet lalu coba lagi.");return;}
+  const rows=members.map((m,i)=>({Nama:m.name,Status:attended.has(i)?"Hadir":"Belum Hadir"}));
+  const ws=XLSX.utils.json_to_sheet(rows,{header:["Nama","Status"]});
+  ws["!cols"]=[{wch:38},{wch:18}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"Absensi");
+  XLSX.writeFile(wb,"Absensi_SINEMATAG.xlsx");
+});
+render();
+</script>
+</body>
+</html>
